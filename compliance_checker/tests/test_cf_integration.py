@@ -4,7 +4,7 @@ from compliance_checker.cf import util
 
 # get current std names table version (it changes)
 std_names = util.StandardNameTable()
-CF_CHECKER = "cf:1.12"
+MISSING_CF_VERSION = '§2.6.1 Conventions global attribute does not contain "CF-1.12"'
 
 # The meat and potatoes of most integration tests lies here
 # To add a new integration test, simply add a new .CDL dataset somewhere in tests/data,
@@ -27,7 +27,7 @@ dataset_stem__expected_messages = [
     ),
     (
         "usgs_dem_saipan",
-        ['§2.6.1 Conventions global attribute does not contain "CF-1.12"'],
+        [MISSING_CF_VERSION],
     ),
     (
         "l01-met",
@@ -41,7 +41,7 @@ dataset_stem__expected_messages = [
             "Attribute 'valid_range' (type: <class 'numpy.float64'>) and parent variable 'wind_direction' (type: <class 'numpy.float32'>) must have equivalent datatypes",
             "Attribute 'valid_range' (type: <class 'numpy.int16'>) and parent variable 'wind_direction_qc' (type: <class 'numpy.int8'>) must have equivalent datatypes",
             "Attribute 'valid_range' (type: <class 'numpy.int16'>) and parent variable 'visibility_qc' (type: <class 'numpy.int8'>) must have equivalent datatypes",
-            '§2.6.1 Conventions global attribute does not contain "CF-1.12"',
+            MISSING_CF_VERSION,
             f"standard_name visibility is not defined in Standard Name Table v{std_names._version}. Possible close match(es): ['visibility_in_air']",
             'Standard name modifier "data_quality" for variable visibility_qc is not a valid modifier according to CF Appendix C',
             f"standard_name wind_direction is not defined in Standard Name Table v{std_names._version}. Possible close match(es): ['wind_to_direction', 'wind_from_direction', 'wind_gust_from_direction']",
@@ -85,7 +85,7 @@ dataset_stem__expected_messages = [
         "swan",
         [
             "global attribute _CoordSysBuilder should begin with a letter and be composed of letters, digits, and underscores",
-            '§2.6.1 Conventions global attribute does not contain "CF-1.12"',
+            MISSING_CF_VERSION,
             'Units "hours since 2013-02-18T00:00:00Z" for variable time_offset must be convertible to canonical units "s"',
             "lon's axis attribute must be T, X, Y, or Z, currently x",
             "lat's axis attribute must be T, X, Y, or Z, currently y",
@@ -172,7 +172,7 @@ dataset_stem__expected_messages = [
             "vbar's spatio-temporal dimensions are not in the recommended order T, Z, Y, X and/or further dimensions are not located left of T, Z, Y, X. The dimensions (and their guessed types) are ocean_time (T), eta_v (A), xi_v (A) (with U: other/unknown; L: unlimited).",
             "w's spatio-temporal dimensions are not in the recommended order T, Z, Y, X and/or further dimensions are not located left of T, Z, Y, X. The dimensions (and their guessed types) are ocean_time (T), s_w (Z), eta_rho (A), xi_rho (A) (with U: other/unknown; L: unlimited).",
             "zeta's spatio-temporal dimensions are not in the recommended order T, Z, Y, X and/or further dimensions are not located left of T, Z, Y, X. The dimensions (and their guessed types) are ocean_time (T), eta_rho (A), xi_rho (A) (with U: other/unknown; L: unlimited).",
-            '§2.6.1 Conventions global attribute does not contain "CF-1.12"',
+            MISSING_CF_VERSION,
             "CF recommends latitude variable 'lat_rho' to use units degrees_north",
             "CF recommends latitude variable 'lat_u' to use units degrees_north",
             "CF recommends latitude variable 'lat_v' to use units degrees_north",
@@ -205,8 +205,8 @@ class TestCFIntegration:
         cs: instance of CheckSuite object
         """
         aggregation = checksuite.build_structure(
-            CF_CHECKER,
-            check_results[CF_CHECKER][0],
+            "cf",
+            check_results["cf"][0],
             "test",
             1,
         )
@@ -239,7 +239,7 @@ class TestCFIntegration:
     )
     def test_cf_integration(self, loaded_dataset, expected_messages, cs):
         # check_results = cs.run(loaded_dataset, [], "cf")
-        check_results = cs.run_all(loaded_dataset, [CF_CHECKER], skip_checks=[])
+        check_results = cs.run_all(loaded_dataset, ["cf"], skip_checks=[])
         scored, out_of, messages = self.get_results(check_results, cs)
 
         assert scored < out_of
@@ -260,12 +260,14 @@ class TestCFIntegration:
         [
             ("index_ragged2", "are not a subset of dimensions for variable"),
             ("index_ragged2", "Unidentifiable feature for variable"),
+            ("bad_cf_role", "is not a valid cf_role value"),
+            ("bad_cf_role", "maximum number of cf_role attributes"),
         ],
         indirect=["loaded_dataset"],
     )
     def test_no_incorrect_errors(self, cs, loaded_dataset, wrong_message):
         # check_results = cs.run(loaded_dataset, [], True, "cf")
-        check_results = cs.run_all(loaded_dataset, [CF_CHECKER], skip_checks=[])
+        check_results = cs.run_all(loaded_dataset, ["cf"], skip_checks=[])
         messages = self.get_results(check_results, cs)[-1]
 
         assert wrong_message not in "".join(messages)
@@ -273,7 +275,7 @@ class TestCFIntegration:
     @pytest.mark.parametrize("loaded_dataset", ["fvcom"], indirect=True)
     def test_fvcom(self, cs, loaded_dataset):
         # check_results = cs.run(loaded_dataset, [], True, "cf")
-        check_results = cs.run_all(loaded_dataset, [CF_CHECKER], skip_checks=[])
+        check_results = cs.run_all(loaded_dataset, ["cf"], skip_checks=[])
         scored, out_of, messages = self.get_results(check_results, cs)
         assert scored < out_of
 
@@ -285,7 +287,7 @@ class TestCFIntegration:
             raise AssertionError(
                 '"dimensions for auxiliary coordinate variable siglay (node, siglay) are not a subset of dimensions for variable u (siglay, nele, time)" not in messages',
             )
-        assert ('§2.6.1 Conventions global attribute does not contain "CF-1.12"') in messages
+        assert MISSING_CF_VERSION in messages
 
     @pytest.mark.parametrize(
         "loaded_dataset",
@@ -298,6 +300,6 @@ class TestCFIntegration:
         perfect score.
         """
         # check_results = cs.run(loaded_dataset, [], "cf")
-        check_results = cs.run_all(loaded_dataset, [CF_CHECKER], skip_checks=[])
+        check_results = cs.run_all(loaded_dataset, ["cf"], skip_checks=[])
         scored, out_of, messages = self.get_results(check_results, cs)
         assert scored < out_of
