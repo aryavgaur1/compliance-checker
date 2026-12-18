@@ -398,7 +398,6 @@ def is_geophysical(nc, variable):
     return True
 
 
-@lru_cache
 def get_coordinate_variables(nc):
     """
     Returns a list of variable names that identify as coordinate variables.

@@ -2,7 +2,7 @@ from netCDF4 import Dataset
 
 from compliance_checker.cf import util
 from compliance_checker.tests import resources
-from compliance_checker.tests.helpers import MockRaggedArrayRepr
+from compliance_checker.tests.helpers import MockNetCDF, MockRaggedArrayRepr
 
 
 class TestFeatureDetection:
@@ -264,6 +264,14 @@ class TestFeatureDetection:
             assert {"rlon", "rlat", "lev"} == set(axis_variables)
             assert "lat" == util.get_lat_variable(nc)
             assert "lon" == util.get_lon_variable(nc)
+
+    def test_coordinate_variables_after_variable_creation(self):
+        with MockNetCDF() as nc:
+            nc.createDimension("time", 1)
+            assert util.get_coordinate_variables(nc) == []
+
+            nc.createVariable("time", "f8", ("time",))
+            assert util.get_coordinate_variables(nc) == ["time"]
 
     def test_auxiliary_coordinates(self):
         """
