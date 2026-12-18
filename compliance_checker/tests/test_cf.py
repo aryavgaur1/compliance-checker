@@ -3968,6 +3968,10 @@ class TestCF1_12(BaseTestCase):
     def setup_method(self):
         self.cf = CF1_12Check()
 
+    def teardown_method(self):
+        # Check results can retain netCDF variables until interpreter shutdown.
+        del self.cf
+
     def test_check_conventions_are_cf_1_12(self):
         # TEST CONFORMANCE 2.6.1
         # :Conventions = "CF-1.12", as in CMIP7 files (issue #1348)
