@@ -4,8 +4,6 @@ compliance_checker/tests/test_protocols.py
 Unit tests that ensure the compliance checker can successfully identify protocol endpoints
 """
 
-import platform
-
 import pytest
 
 from compliance_checker.protocols import netcdf, zarr
@@ -60,18 +58,13 @@ def test_erddap(cs):
     assert ds is not None
 
 
-# This URL is unresponsive.
-@pytest.mark.xfail
 def test_hyrax(cs):
     """
-    Tests that a connection can be made to Hyrax
-
-    NOTE: This test creates a VCR file that is larger than GH's limit.
-    We are not recording.
+    Tests that a small NetCDF response can be loaded from Hyrax.
     """
-    url = "http://test.opendap.org:8080/opendap/ioos/mday_joinExist.ncml.dap.nc4"
-    ds = cs.load_dataset(url)
-    assert ds is not None
+    url = "http://test.opendap.org/opendap/data/nc/fnoc1.nc.dap.nc4"
+    with cs.load_dataset(url) as ds:
+        assert ds.variables["u"].shape == (16, 17, 21)
 
 
 def test_thredds(cs):
@@ -106,10 +99,6 @@ url_io = [
 ]
 
 
-@pytest.mark.skipif(
-    platform.system() != "Linux",
-    reason="NCZarr is not officially supported for your OS as of when this API was written",
-)
 @pytest.mark.parametrize("url_in, url_out", url_io)
 def test_as_zarr(url_in, url_out):
     """

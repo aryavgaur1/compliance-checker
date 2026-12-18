@@ -1,0 +1,7 @@
+netcdf invalid_cf_role {
+dimensions:
+    station = 1;
+variables:
+    char station_id(station);
+        station_id:cf_role = "invalid_role";
+}
